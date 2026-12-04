@@ -3407,7 +3407,17 @@ func acquireWriter(ctx *RequestCtx) *bufio.Writer {
 }
 
 func releaseWriter(s *Server, w *bufio.Writer) {
+	wipeWriteBuffer(w)
 	s.writerPool.Put(w)
+}
+
+func wipeWriteBuffer(w *bufio.Writer) {
+	if w.Buffered() > 0 {
+		w.Reset(io.Discard)
+	}
+
+	buf := w.AvailableBuffer()
+	clear(buf[:cap(buf)])
 }
 
 func (s *Server) acquireCtx(c net.Conn) (ctx *RequestCtx) {
